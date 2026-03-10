@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+*$py.class
+backend/uploads/
+venv/
+env/
+.env
+.DS_Store
+dataset/
+models/*.pth

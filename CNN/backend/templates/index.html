@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Powered Deepfake Voice Detection</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Outfit', 'Inter', system-ui, -apple-system, sans-serif;
+            background-color: #0b1120;
+            color: #f8fafc;
+            background-image: 
+                radial-gradient(circle at 15% 50%, rgba(31, 41, 55, 0.4), transparent 25%),
+                radial-gradient(circle at 85% 30%, rgba(30, 58, 138, 0.2), transparent 25%);
+            background-attachment: fixed;
+            min-height: 100vh;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        .control-card {
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .control-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.2), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+            border-color: rgba(148, 163, 184, 0.2);
+        }
+
+        .icon-glow {
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.5), 0 0 15px rgba(255,255,255,0.05);
+        }
+
+        .animate-slide-up {
+            animation: slideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .hidden { display: none !important; }
+        
+        audio.custom-audio::-webkit-media-controls-panel {
+            background-color: rgba(30, 41, 59, 0.9);
+        }
+        audio.custom-audio::-webkit-media-controls-current-time-display,
+        audio.custom-audio::-webkit-media-controls-time-remaining-display {
+            color: #cbd5e1;
+        }
+        audio.custom-audio::-webkit-media-controls-play-button,
+        audio.custom-audio::-webkit-media-controls-mute-button {
+            filter: invert(1);
+        }
+    </style>
+</head>
+<body class="py-12 px-4 sm:px-6 lg:px-8">
+
+    <!-- Header -->
+    <div class="text-center mb-10 w-full max-w-3xl">
+        <h1 class="text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-emerald-400 mb-4 tracking-tight">
+            AI Powered Deepfake Voice Detection
+        </h1>
+        <p class="text-lg text-slate-300 font-light">
+            Upload an audio file or record live to detect if the voice is REAL or FAKE using our advanced CNN model.
+        </p>
+    </div>
+
+    <div class="w-full max-w-3xl glass-panel p-8 rounded-3xl shadow-2xl transition-all">
+        <!-- Controls Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
+            
+            <!-- Live Recording Section -->
+            <div class="control-card border border-slate-700/50 bg-slate-800/40 p-6 rounded-2xl flex flex-col items-center justify-center text-center">
+                <div class="w-16 h-16 rounded-full bg-slate-700/50 flex items-center justify-center mb-4 icon-glow text-emerald-400">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/><line x1="8" x2="16" y1="22" y2="22"/></svg>
+                </div>
+                <h2 class="text-xl font-semibold text-white mb-2">Live Recording</h2>
+                <p class="text-slate-400 text-sm mb-6">Record your voice directly from the browser.</p>
+                
+                <button id="startRecordBtn" class="w-full py-3 px-4 bg-emerald-500 hover:bg-emerald-600 text-white font-medium rounded-xl transition-colors flex items-center justify-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/><line x1="8" x2="16" y1="22" y2="22"/></svg> Start Recording
+                </button>
+
+                <div id="recordingState" class="w-full hidden">
+                    <div class="flex items-center justify-center mb-4 gap-2 text-rose-400 font-medium animate-pulse">
+                        <div class="w-3 h-3 rounded-full bg-rose-500"></div> Recording...
+                    </div>
+                    <button id="stopRecordBtn" class="w-full py-3 px-4 bg-rose-500 hover:bg-rose-600 text-white font-medium rounded-xl transition-colors flex items-center justify-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/></svg> Stop Recording
+                    </button>
+                </div>
+            </div>
+
+            <!-- Upload Audio Section -->
+            <div class="control-card border border-slate-700/50 bg-slate-800/40 p-6 rounded-2xl flex flex-col items-center justify-center text-center">
+                <div class="w-16 h-16 rounded-full bg-slate-700/50 flex items-center justify-center mb-4 icon-glow text-blue-400">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+                </div>
+                <h2 class="text-xl font-semibold text-white mb-2">Upload Audio</h2>
+                <p class="text-slate-400 text-sm mb-6">Upload a .wav or .mp3 file for analysis.</p>
+                
+                <label class="w-full cursor-pointer group">
+                    <div class="w-full py-3 px-4 bg-slate-700 hover:bg-slate-600 text-white font-medium rounded-xl transition-colors border border-slate-600 flex items-center justify-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg> Choose File
+                    </div>
+                    <input type="file" id="fileInput" accept="audio/*" class="hidden" />
+                </label>
+                <p id="fileNameDisplay" class="mt-3 text-sm text-slate-300 truncate w-full px-2 hidden"></p>
+            </div>
+        </div>
+
+        <!-- Audio Player Preview -->
+        <div id="audioPreviewContainer" class="mb-8 p-4 bg-slate-800/60 rounded-xl border border-slate-700/50 hidden">
+            <p class="text-sm font-medium text-slate-300 mb-2">Audio Preview:</p>
+            <audio id="audioPreview" controls class="w-full h-10 custom-audio"></audio>
+        </div>
+
+        <!-- Action Button -->
+        <div class="flex flex-col items-center mt-4">
+            <button id="analyzeBtn" disabled class="w-full max-w-md py-4 rounded-2xl font-bold text-lg transition-all transform hover:scale-[1.02] bg-slate-700 text-slate-400 cursor-not-allowed">
+                Analyze Audio
+            </button>
+        </div>
+
+        <!-- Error State -->
+        <div id="errorBox" class="mt-6 p-4 bg-rose-900/40 border border-rose-500/50 rounded-xl text-rose-200 text-center hidden"></div>
+
+        <!-- Result Display Card -->
+        <div id="resultCard" class="mt-8 p-8 rounded-2xl border backdrop-blur-md animate-slide-up relative overflow-hidden hidden">
+            <div id="resultGlow" class="absolute top-0 right-0 w-32 h-32 blur-[60px] opacity-40 rounded-full"></div>
+
+            <div class="relative z-10 flex flex-col items-center text-center">
+                <div id="resultIconBox" class="w-20 h-20 rounded-full flex items-center justify-center mb-4">
+                    <!-- Icon injected via JS -->
+                </div>
+                
+                <h3 class="text-xl text-slate-300 font-medium mb-1">Prediction Result</h3>
+                <div id="predictionText" class="text-5xl font-black tracking-wider mb-6"></div>
+
+                <div class="w-full bg-slate-800/80 rounded-xl p-6 border border-slate-700/50">
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-slate-400">Confidence Score</span>
+                        <span id="confidenceText" class="text-2xl font-bold text-white"></span>
+                    </div>
+                    
+                    <div class="w-full h-3 bg-slate-700 rounded-full overflow-hidden mb-4">
+                        <div id="confidenceBar" class="h-full rounded-full transition-all duration-1000 ease-out" style="width: 0%"></div>
+                    </div>
+
+                    <div class="flex justify-between items-center text-sm">
+                        <span class="text-slate-400">Processing Status</span>
+                        <span class="text-emerald-400 bg-emerald-400/10 px-2 py-1 rounded-md">Completed</span>
+                    </div>
+                    <div class="flex justify-between items-center text-sm mt-3 border-t border-slate-700/50 pt-3">
+                        <span class="text-slate-400">Model Used</span>
+                        <span id="modelText" class="text-blue-400 bg-blue-400/10 px-2 py-1 rounded-md font-medium"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let selectedFile = null;
+        let isRecording = false;
+        let mediaRecorder = null;
+        let audioChunks = [];
+
+        const startRecordBtn = document.getElementById('startRecordBtn');
+        const stopRecordBtn = document.getElementById('stopRecordBtn');
+        const recordingState = document.getElementById('recordingState');
+        const fileInput = document.getElementById('fileInput');
+        const fileNameDisplay = document.getElementById('fileNameDisplay');
+        const audioPreviewContainer = document.getElementById('audioPreviewContainer');
+        const audioPreview = document.getElementById('audioPreview');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const errorBox = document.getElementById('errorBox');
+        const resultCard = document.getElementById('resultCard');
+
+        // Result Elements
+        const resultGlow = document.getElementById('resultGlow');
+        const resultIconBox = document.getElementById('resultIconBox');
+        const predictionText = document.getElementById('predictionText');
+        const confidenceText = document.getElementById('confidenceText');
+        const confidenceBar = document.getElementById('confidenceBar');
+        const modelText = document.getElementById('modelText');
+
+        function updateAnalyzeButton() {
+            if (selectedFile && !isRecording) {
+                analyzeBtn.disabled = false;
+                analyzeBtn.className = 'w-full max-w-md py-4 rounded-2xl font-bold text-lg transition-all transform hover:scale-[1.02] bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-400 hover:to-indigo-500 text-white shadow-[0_0_20px_rgba(79,70,229,0.3)]';
+                analyzeBtn.innerHTML = 'Analyze Audio';
+            } else {
+                analyzeBtn.disabled = true;
+                analyzeBtn.className = 'w-full max-w-md py-4 rounded-2xl font-bold text-lg transition-all transform hover:scale-[1.02] bg-slate-700 text-slate-400 cursor-not-allowed';
+                analyzeBtn.innerHTML = 'Analyze Audio';
+            }
+        }
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                selectedFile = e.target.files[0];
+                fileNameDisplay.textContent = `Selected: ${selectedFile.name}`;
+                fileNameDisplay.classList.remove('hidden');
+                
+                const url = URL.createObjectURL(selectedFile);
+                audioPreview.src = url;
+                audioPreviewContainer.classList.remove('hidden');
+                
+                hideResults();
+                updateAnalyzeButton();
+            }
+        });
+
+        startRecordBtn.addEventListener('click', async () => {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                mediaRecorder = new MediaRecorder(stream);
+                audioChunks = [];
+
+                mediaRecorder.ondataavailable = (event) => {
+                    if (event.data.size > 0) {
+                        audioChunks.push(event.data);
+                    }
+                };
+
+                mediaRecorder.onstop = () => {
+                    const audioBlob = new Blob(audioChunks, { type: 'audio/wav' });
+                    selectedFile = new File([audioBlob], "recording.wav", { type: 'audio/wav' });
+                    
+                    const url = URL.createObjectURL(audioBlob);
+                    audioPreview.src = url;
+                    audioPreviewContainer.classList.remove('hidden');
+                    fileNameDisplay.textContent = `Selected: recording.wav`;
+                    fileNameDisplay.classList.remove('hidden');
+                    
+                    updateAnalyzeButton();
+                };
+
+                mediaRecorder.start();
+                isRecording = true;
+                startRecordBtn.classList.add('hidden');
+                recordingState.classList.remove('hidden');
+                hideResults();
+                updateAnalyzeButton();
+
+            } catch (err) {
+                showError("Failed to access microphone. Please ensure permissions are granted.");
+            }
+        });
+
+        stopRecordBtn.addEventListener('click', () => {
+            if (mediaRecorder && isRecording) {
+                mediaRecorder.stop();
+                isRecording = false;
+                mediaRecorder.stream.getTracks().forEach(track => track.stop());
+                
+                startRecordBtn.classList.remove('hidden');
+                recordingState.classList.add('hidden');
+            }
+        });
+
+        analyzeBtn.addEventListener('click', async () => {
+            if (!selectedFile) return;
+
+            // Set loading state
+            analyzeBtn.disabled = true;
+            analyzeBtn.innerHTML = `
+                <span class="flex items-center justify-center gap-2">
+                    <svg class="animate-spin w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> 
+                    Processing Audio...
+                </span>`;
+            
+            hideResults();
+
+            const formData = new FormData();
+            formData.append('audio', selectedFile);
+
+            try {
+                // Since this HTML is served by Flask, we can just hit /predict
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || 'Failed to analyze audio');
+                }
+
+                showResult(data);
+            } catch (err) {
+                showError(err.message || 'An error occurred during analysis.');
+            } finally {
+                updateAnalyzeButton();
+            }
+        });
+
+        function showError(msg) {
+            errorBox.textContent = msg;
+            errorBox.classList.remove('hidden');
+        }
+
+        function hideResults() {
+            errorBox.classList.add('hidden');
+            resultCard.classList.add('hidden');
+        }
+
+        function showResult(data) {
+            resultCard.className = 'mt-8 p-8 rounded-2xl border backdrop-blur-md animate-slide-up relative overflow-hidden ';
+            
+            if (data.prediction === 'REAL') {
+                resultCard.className += 'bg-emerald-900/20 border-emerald-500/50 shadow-[0_0_30px_rgba(16,185,129,0.15)]';
+                resultGlow.className = 'absolute top-0 right-0 w-32 h-32 blur-[60px] opacity-40 rounded-full bg-emerald-400';
+                resultIconBox.className = 'w-20 h-20 rounded-full flex items-center justify-center mb-4 bg-emerald-500/20 text-emerald-400';
+                resultIconBox.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>';
+                predictionText.className = 'text-5xl font-black tracking-wider mb-6 text-emerald-400';
+                confidenceBar.className = 'h-full rounded-full transition-all duration-1000 ease-out bg-emerald-500';
+            } else {
+                resultCard.className += 'bg-rose-900/20 border-rose-500/50 shadow-[0_0_30px_rgba(244,63,94,0.15)]';
+                resultGlow.className = 'absolute top-0 right-0 w-32 h-32 blur-[60px] opacity-40 rounded-full bg-rose-400';
+                resultIconBox.className = 'w-20 h-20 rounded-full flex items-center justify-center mb-4 bg-rose-500/20 text-rose-400';
+                resultIconBox.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m12 8v4"/><path d="M12 16h.01"/></svg>';
+                predictionText.className = 'text-5xl font-black tracking-wider mb-6 text-rose-400';
+                confidenceBar.className = 'h-full rounded-full transition-all duration-1000 ease-out bg-rose-500';
+            }
+
+            predictionText.textContent = data.prediction;
+            confidenceText.textContent = data.confidence + '%';
+            modelText.textContent = data.model;
+            
+            resultCard.classList.remove('hidden');
+            
+            // Animate progress bar
+            setTimeout(() => {
+                confidenceBar.style.width = data.confidence + '%';
+            }, 100);
+        }
+    </script>
+</body>
+</html>
